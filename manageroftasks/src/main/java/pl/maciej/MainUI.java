@@ -2,6 +2,7 @@ package pl.maciej;
 
 import javax.swing.*;
 import java.awt.*;
+import java.time.DateTimeException;
 import java.time.LocalDateTime;
 
 public class MainUI {
@@ -36,6 +37,8 @@ public class MainUI {
         btnView.addActionListener(e -> {
             System.out.println("Opening tasks...");
             java.util.List<Task> getAllTasks = taskManager.getAllTasks();
+            java.time.format.DateTimeFormatter displayFormat = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+            
             if(getAllTasks.isEmpty()){
                 JOptionPane.showMessageDialog(frame, "There are no tasks. Add some!", "Your tasks", JOptionPane.INFORMATION_MESSAGE);
                 return;
@@ -43,20 +46,53 @@ public class MainUI {
             StringBuilder sb = new StringBuilder("List of your tasks: \n\n");
             for (int i = 0; i < getAllTasks.size(); i++){
                 Task t = getAllTasks.get(i);
-                sb.append(i+1).append(". ").append(t.getTaskName()).append(" Deadline: ").append(t.getDeadline().toString()).append(")\n");
+                String displayDate = t.getDeadline().format(displayFormat);
+                sb.append(i+1).append(". ").append(t.getTaskName()).append("\n").append(displayDate).append("\n");
             }
             JOptionPane.showMessageDialog(frame, sb.toString(), "Your tasks:", JOptionPane.PLAIN_MESSAGE);
         });
         btnAdd.addActionListener(e -> {
             System.out.println("Opening task adding...");
-            String taskName = JOptionPane.showInputDialog(frame, "Enter new task's name: ");
-            if(taskName != null && !taskName.trim().isEmpty()){
-                LocalDateTime deadline = LocalDateTime.now().plusDays(1);
-                Task newTask = new Task(taskName, deadline);
-                taskManager.addTask(newTask);
-                JOptionPane.showMessageDialog(frame, "Succes! Your task "+taskName+" has been saved!");
+            JTextField nameField = new JTextField();
+            JTextField dateField = new JTextField();
+
+            
+
+            Object[] message = {
+                "Task name: ", nameField,
+                "Deadline (YYYY-MM-DD HH:MM): ", dateField
+            };
+
+            int option = JOptionPane.showConfirmDialog(frame, message, "Add new task!", JOptionPane.OK_CANCEL_OPTION);
+            if (option == JOptionPane.OK_OPTION){
+                String taskName = nameField.getText();
+                String dateString = dateField.getText();
+
+                System.out.println("DEBUG: "+ taskName + dateString);
+
+                if (taskName != null && !taskName.trim().isEmpty()){
+                    try{
+                        java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+                        LocalDateTime deadline = LocalDateTime.parse(dateString, formatter);
+
+                        if (deadline.isBefore(LocalDateTime.now())){
+                            JOptionPane.showMessageDialog(frame, "Date cannot be set to past!");
+                        } else{
+                            Task newTask = new Task(taskName, deadline);
+                        taskManager.addTask(newTask);
+
+                        JOptionPane.showMessageDialog(frame, "Succes! Your task "+taskName+" has been successfully added!");
+                        }
+                    } catch (java.time.format.DateTimeParseException ex){
+                        JOptionPane.showMessageDialog(frame, "Wrong format! Use yyyy-MM-dd HH:mm", "Error", JOptionPane.ERROR_MESSAGE);
+                    }
+                } else {
+                    JOptionPane.showMessageDialog(frame, "Task name can't be empty.", "Error", JOptionPane.ERROR_MESSAGE);
+                }
             }
         });
+            
+            
         btnDelete.addActionListener(e -> {
             System.out.println("Opening task deleting...");
             String taskToDelete = JOptionPane.showInputDialog(frame, "Enter task's name that you want to delete:");
